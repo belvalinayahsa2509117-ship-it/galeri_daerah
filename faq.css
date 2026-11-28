@@ -1,0 +1,113 @@
+.faq-container {
+    max-width: 900px;
+    margin: 60px auto;
+    padding: 0 20px;
+    font-family: Arial, sans-serif;
+}
+
+.faq-item {
+    margin-bottom: 24px;
+}
+
+.faq-item summary {
+    list-style: none; /* Menghilangkan panah bawaan browser */
+    display: flex;
+    justify-content: space-between; /* Teks di kiri, segitiga di kanan */
+    align-items: center;
+    cursor: pointer;
+    font-size: 20px;
+    color: #222;
+    padding: 6px 0;
+}
+
+/* Menghilangkan panah bawaan di Safari/Chrome lama */
+.faq-item summary::-webkit-details-marker {
+    display: none;
+}
+
+/* Membuat ikon segitiga merah kecil di sebelah kanan */
+.faq-item summary::after {
+    content: "";
+    width: 0;
+    height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-top: 5px solid #e60000; /* Warna merah segitiga */
+    transition: transform 0.2s ease;
+}
+
+/* Memutar segitiga ke atas saat item dibuka */
+.faq-item[open] summary::after {
+    transform: rotate(180deg);
+}
+
+/* Tampilan isi jawaban saat diklik */
+.faq-content {
+    margin-top: 10px;
+    padding: 12px 15px;
+    background-color: #f9f9f9;
+    color: #555;
+    font-size: 14px;
+    line-height: 1.6;
+    border-radius: 4px;
+}
+
+
+.guide-container {
+    max-width: 1000px;
+    margin: 40px auto;
+    padding: 0 25px;
+    color: #222222;
+}
+
+/* Judul Utama */
+.guide-title {
+    font-family: Georgia, 'Times New Roman', Times, serif;
+    font-size: 36px;
+    font-weight: normal;
+    color: #111111;
+    margin-bottom: 12px;
+}
+
+/* Tanggal Terbit */
+.guide-date {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 14px;
+    color: #333333;
+    margin-bottom: 35px;
+}
+
+/* Subjudul (Ketentuan Reservasi & Dokumentasi) */
+.guide-subtitle {
+    font-family: Georgia, 'Times New Roman', Times, serif;
+    font-size: 28px;
+    font-weight: normal;
+    color: #111111;
+    margin-top: 35px;
+    margin-bottom: 16px;
+}
+
+/* Daftar Bernomor */
+.guide-list {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 15px;
+    line-height: 1.6;
+    color: #222222;
+    padding-left: 22px; /* Jarak angka dari tepi kiri */
+    margin-bottom: 30px;
+}
+
+.guide-list li {
+    margin-bottom: 8px;
+}
+
+/* Tautan "di sini" & "Whatsapp" berwarna merah muda/merah */
+.link-pink {
+    color: #e63956;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.link-pink:hover {
+    text-decoration: underline;
+}
