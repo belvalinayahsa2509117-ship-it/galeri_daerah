@@ -9,6 +9,7 @@ if (!isset($_SESSION['nama_user'])) {
 
 $nama_user  = $_SESSION['nama_user'];
 $email_user = $_SESSION['email_user'];
+$role_user  = isset($_SESSION['role']) ? $_SESSION['role'] : 'user';
 ?>
 
 <!DOCTYPE html>
@@ -28,10 +29,10 @@ $email_user = $_SESSION['email_user'];
         <section class="profile-card">
             <div class="profile-header">
                 <div class="profile-avatar">
-                    <?php echo strtoupper(substr($nama_user, 0, 1)); ?>
+                    <?php echo strtoupper(substr(htmlspecialchars($nama_user), 0, 1)); ?>
                 </div>
-                <h2 class="profile-name"><?php echo $nama_user; ?></h2>
-                <p class="profile-email"><?php echo $email_user; ?></p>
+                <h2 class="profile-name"><?php echo htmlspecialchars($nama_user); ?></h2>
+                <p class="profile-email"><?php echo htmlspecialchars($email_user); ?></p>
             </div>
 
             <hr><br>
@@ -39,26 +40,34 @@ $email_user = $_SESSION['email_user'];
             <div class="profile-details">
                 <div class="detail-item">
                     <span class="detail-label">Nama Pengguna</span>
-                    <span class="detail-value"><?php echo $nama_user; ?></span>
+                    <span class="detail-value"><?php echo htmlspecialchars($nama_user); ?></span>
                 </div>
                 <div class="detail-item">
                     <span class="detail-label">Email Terdaftar</span>
-                    <span class="detail-value"><?php echo $email_user; ?></span>
+                    <span class="detail-value"><?php echo htmlspecialchars($email_user); ?></span>
                 </div>
                 <div class="detail-item">
                     <span class="detail-label">Status Akun</span>
-                    <span class="detail-value status-active">Aktif</span>
+                    <span class="detail-value status-active">
+                        Aktif (<?php echo ($role_user === 'admin') ? 'Administrator' : 'Pengunjung'; ?>)
+                    </span>
                 </div>
             </div>
 
             <div class="profile-actions">
-                <a href="reservasi.php" class="btn-reservasi">Pesan Tiket Pameran</a>
+                <?php if ($role_user === 'admin') : ?>
+                    <a href="tambah_koleksi.php" class="btn-reservasi">+ Tambah Koleksi</a>
+                    <a href="katalog.php" class="btn-logout">Kelola Katalog Koleksi</a>
+                <?php else : ?>
+                    <a href="reservasi.php" class="btn-reservasi">Pesan Tiket Pameran</a>
+                <?php endif; ?>
+                
                 <a href="logout.php" class="btn-logout">Keluar / Logout</a>
             </div>
         </section>
     </div>
 </main>
-
+<?php include 'operasional.php'; ?>
 <?php include 'footer.php'; ?>
 
 </body>
