@@ -122,7 +122,7 @@ if (isset($_GET['tahun']) && !empty($_GET['tahun'])) {
         </table>
     </div>
 </div>
-
+<?php include "operasional.php"; ?>
 <?php include "footer.php"; ?>
 </body>
 </html>
