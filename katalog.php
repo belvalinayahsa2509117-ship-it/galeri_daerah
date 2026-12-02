@@ -64,64 +64,52 @@ if (isset($_GET['tahun']) && !empty($_GET['tahun'])) {
         </p>
     <?php endif; ?>
 
-    <div class="glam-table-wrap">
-        <table class="glam-table">
-            <thead>
-                <tr>
-                    <th>No. Inventaris</th>
-                    <th>Judul Koleksi</th>
-                    <th>Tahun</th>
-                    <th>Lokasi Pameran</th>
-                    <th>Kategori</th>
-                    <th>Seniman</th>
-                    <th>Deskripsi Tambahan</th> 
-                    <?php if ($is_admin): ?>
-                        <th>Aksi</th>
-                    <?php endif; ?>
-                </tr>
-            </thead>
-            <tbody>
-                <?php if ($result && mysqli_num_rows($result) > 0): ?>
-                    <?php while ($row = mysqli_fetch_assoc($result)): ?>
-                        <tr>
-                            <td><?= htmlspecialchars($row['nomor_inventaris']); ?></td>
-                            <td><?= htmlspecialchars($row['judul_koleksi']); ?></td>
-                            <td><?= htmlspecialchars($row['tahun_perolehan']); ?></td>
-                            <td><?= htmlspecialchars($row['lokasi_pameran']); ?></td>
-                            <td><?= htmlspecialchars($row['nama_kategori']); ?></td>
-                            <td><?= htmlspecialchars($row['nama_seniman']); ?></td>
-                            <td>
-                                <?php if (!empty($row['deskripsi_tambahan'])): ?>
-                                    <details style="cursor: pointer;">
-                                        <summary style="color: #0066cc; font-weight: bold;">Lihat Detail</summary>
-                                        <div style="margin-top: 8px; font-weight: normal; color: #333; line-height: 1.4;">
-                                            <?= nl2br(htmlspecialchars($row['deskripsi_tambahan'])); ?>
-                                        </div>
-                                    </details>
-                                <?php else: ?>
-                                    <span style="color: #999;">-</span>
-                                <?php endif; ?>
-                            </td>
-                            <?php if ($is_admin): ?>
-                                <td>
-                                    <a href="edit.php?id=<?= (int) $row['id_koleksi']; ?>"
-                                       class="glam-btn-edit">Edit</a>
-                                    <a href="hapus_koleksi.php?id=<?= $row['id_koleksi']; ?>"
-                                       class="glam-btn-hapus"
-                                       onclick="return confirm('Yakin ingin menghapus koleksi ini?')">Hapus</a>
-                                </td>
-                            <?php endif; ?>
-                        </tr>
-                    <?php endwhile; ?>
-                <?php else: ?>
-                    <tr>
-                        <td colspan="<?= $is_admin ? '8' : '7'; ?>" style="text-align: center;">
-                            <?= isset($_GET['tahun']) && !empty($_GET['tahun']) ? 'Data koleksi untuk tahun tersebut tidak ditemukan.' : 'Silakan masukkan tahun pada kolom pencarian di atas.'; ?>
-                        </td>
-                    </tr>
-                <?php endif; ?>
-            </tbody>
-        </table>
+        <?php if ($result && mysqli_num_rows($result) > 0): ?>
+            <div class="glam-collection-grid">
+                <?php while ($row = mysqli_fetch_assoc($result)): ?>
+                    <article class="glam-collection-card">
+                        <a class="glam-collection-card-link"
+                           href="detail_koleksi.php?id=<?= (int) $row['id_koleksi']; ?><?= isset($_GET['tahun']) && $_GET['tahun'] !== '' ? '&tahun=' . urlencode($_GET['tahun']) : ''; ?>">
+                            <span class="glam-collection-inventory">
+                                <?= htmlspecialchars($row['nomor_inventaris'], ENT_QUOTES, 'UTF-8'); ?>
+                            </span>
+                            <h3><?= htmlspecialchars($row['judul_koleksi'], ENT_QUOTES, 'UTF-8'); ?></h3>
+                            <dl class="glam-collection-meta">
+                                <div>
+                                    <dt>Tahun</dt>
+                                    <dd><?= htmlspecialchars($row['tahun_perolehan'], ENT_QUOTES, 'UTF-8'); ?></dd>
+                                </div>
+                                <div>
+                                    <dt>Kategori</dt>
+                                    <dd><?= htmlspecialchars($row['nama_kategori'], ENT_QUOTES, 'UTF-8'); ?></dd>
+                                </div>
+                                <div>
+                                    <dt>Seniman</dt>
+                                    <dd><?= htmlspecialchars($row['nama_seniman'], ENT_QUOTES, 'UTF-8'); ?></dd>
+                                </div>
+                                <div>
+                                    <dt>Lokasi</dt>
+                                    <dd><?= htmlspecialchars($row['lokasi_pameran'], ENT_QUOTES, 'UTF-8'); ?></dd>
+                                </div>
+                            </dl>
+                            <span class="glam-collection-detail-link">Lihat Detail &rarr;</span>
+                        </a>
+                        <?php if ($is_admin): ?>
+                            <div class="glam-collection-actions">
+                                <a href="edit.php?id=<?= (int) $row['id_koleksi']; ?>" class="glam-btn-edit">Edit</a>
+                                <a href="hapus_koleksi.php?id=<?= (int) $row['id_koleksi']; ?>"
+                                   class="glam-btn-hapus"
+                                   onclick="return confirm('Yakin ingin menghapus koleksi ini?')">Hapus</a>
+                            </div>
+                        <?php endif; ?>
+                    </article>
+                <?php endwhile; ?>
+            </div>
+        <?php else: ?>
+            <p class="glam-collection-empty">
+                <?= isset($_GET['tahun']) && !empty($_GET['tahun']) ? 'Data koleksi untuk tahun tersebut tidak ditemukan.' : 'Silakan masukkan tahun pada kolom pencarian di atas.'; ?>
+            </p>
+        <?php endif; ?>
     </div>
 </div>
 <?php include "operasional.php"; ?>
