@@ -104,6 +104,8 @@ if (isset($_GET['tahun']) && !empty($_GET['tahun'])) {
                             </td>
                             <?php if ($is_admin): ?>
                                 <td>
+                                    <a href="edit.php?id=<?= (int) $row['id_koleksi']; ?>"
+                                       class="glam-btn-edit">Edit</a>
                                     <a href="hapus_koleksi.php?id=<?= $row['id_koleksi']; ?>" 
                                        class="glam-btn-hapus" 
                                        onclick="return confirm('Yakin ingin menghapus koleksi ini?')">Hapus</a>
