@@ -5,8 +5,10 @@ if (session_status() === PHP_SESSION_NONE) {
 
 include "service/database.php";
 
-// Cek apakah admin sudah login
-$is_admin = (isset($_SESSION['role']) && $_SESSION['role'] === 'admin');
+if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+    header("Location: index.php");
+    exit();
+}
 
 $query = "SELECT 
             tabel_koleksi.id_koleksi,
@@ -19,20 +21,12 @@ $query = "SELECT
             seniman.nama_seniman
           FROM tabel_koleksi
           JOIN kategori ON tabel_koleksi.id_kategori_fk = kategori.id_kategori
-          JOIN seniman ON tabel_koleksi.id_seniman_fk = seniman.id_seniman";
+          JOIN seniman ON tabel_koleksi.id_seniman_fk = seniman.id_seniman
+          ORDER BY tabel_koleksi.id_koleksi DESC";
 
-// Filter pencarian berdasarkan tahun jika dicari
-if (isset($_GET['tahun']) && !empty($_GET['tahun'])) {
-    $tahun = mysqli_real_escape_string($db, $_GET['tahun']);
-    $query .= " WHERE tabel_koleksi.tahun_perolehan = '$tahun' ORDER BY tabel_koleksi.id_koleksi DESC";
-    $result = mysqli_query($db, $query);
-} else {
-    if ($is_admin) {
-        $query .= " ORDER BY tabel_koleksi.id_koleksi DESC";
-        $result = mysqli_query($db, $query);
-    } else {
-        $result = false;
-    }
+$result = mysqli_query($db, $query);
+if (!$result) {
+    die("Gagal memuat katalog: " . htmlspecialchars(mysqli_error($db), ENT_QUOTES, 'UTF-8'));
 }
 ?>
 
@@ -51,18 +45,7 @@ if (isset($_GET['tahun']) && !empty($_GET['tahun'])) {
 <div class="glam-container">
     <h2 class="glam-title">Katalog Koleksi Digital - Orasis Art Space</h2>
 
-    <?php if ($is_admin): ?>
-        <a href="tambah_koleksi.php" class="glam-btn-tambah">+ Tambah Koleksi Baru</a>
-    <?php endif; ?>
-
-    <?php if (isset($_GET['tahun']) && !empty($_GET['tahun'])): ?>
-        <p style="margin: 15px 0;">
-            Menampilkan hasil pencarian tahun: <strong><?= htmlspecialchars($_GET['tahun']); ?></strong> 
-            <?php if ($is_admin): ?>
-                | <a href="katalog.php">Tampilkan Semua</a>
-            <?php endif; ?>
-        </p>
-    <?php endif; ?>
+    <a href="tambah_koleksi.php" class="glam-btn-tambah">+ Tambah Koleksi Baru</a>
 
     <div class="glam-table-wrap">
         <table class="glam-table">
@@ -75,9 +58,7 @@ if (isset($_GET['tahun']) && !empty($_GET['tahun'])) {
                     <th>Kategori</th>
                     <th>Seniman</th>
                     <th>Deskripsi Tambahan</th> 
-                    <?php if ($is_admin): ?>
-                        <th>Aksi</th>
-                    <?php endif; ?>
+                    <th>Aksi</th>
                 </tr>
             </thead>
             <tbody>
@@ -102,21 +83,19 @@ if (isset($_GET['tahun']) && !empty($_GET['tahun'])) {
                                     <span style="color: #999;">-</span>
                                 <?php endif; ?>
                             </td>
-                            <?php if ($is_admin): ?>
-                                <td>
-                                    <a href="edit.php?id=<?= (int) $row['id_koleksi']; ?>"
-                                       class="glam-btn-edit">Edit</a>
-                                    <a href="hapus_koleksi.php?id=<?= $row['id_koleksi']; ?>" 
-                                       class="glam-btn-hapus" 
-                                       onclick="return confirm('Yakin ingin menghapus koleksi ini?')">Hapus</a>
-                                </td>
-                            <?php endif; ?>
+                            <td>
+                                <a href="edit.php?id=<?= (int) $row['id_koleksi']; ?>"
+                                   class="glam-btn-edit">Edit</a>
+                                <a href="hapus_koleksi.php?id=<?= (int) $row['id_koleksi']; ?>"
+                                   class="glam-btn-hapus"
+                                   onclick="return confirm('Yakin ingin menghapus koleksi ini?')">Hapus</a>
+                            </td>
                         </tr>
                     <?php endwhile; ?>
                 <?php else: ?>
                     <tr>
-                        <td colspan="<?= $is_admin ? '8' : '7'; ?>" style="text-align: center;">
-                            <?= isset($_GET['tahun']) && !empty($_GET['tahun']) ? 'Data koleksi untuk tahun tersebut tidak ditemukan.' : 'Silakan masukkan tahun pada kolom pencarian di atas.'; ?>
+                        <td colspan="8" style="text-align: center;">
+                            Belum ada koleksi di katalog.
                         </td>
                     </tr>
                 <?php endif; ?>

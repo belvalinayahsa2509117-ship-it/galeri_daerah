@@ -14,11 +14,6 @@ $link_account = isset($_SESSION['nama_user']) ? 'profil.php' : 'login orasis.php
     </div>
         
    
-  <form action="katalog.php" method="GET">
-    <input type="number" name="tahun" placeholder="Cari tahun arsip..." value="<?= isset($_GET['tahun']) ? htmlspecialchars($_GET['tahun']) : '' ?>" required>
-    <button type="submit">🔍</button>
-</form>
-   
         <nav class="list" >
             <b><a href="program museum.php">Memory of Peru - Where Traces Linger​</a>
             <a href="reservasi.php">Reservasi</a> 
