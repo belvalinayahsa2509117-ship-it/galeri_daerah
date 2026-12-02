@@ -36,8 +36,8 @@ if (!$koleksi) {
 }
 
 $kembali = "katalog.php";
-if (isset($_GET['tahun']) && $_GET['tahun'] !== '') {
-    $kembali .= "?tahun=" . urlencode($_GET['tahun']);
+if (isset($_GET['kata_kunci']) && $_GET['kata_kunci'] !== '') {
+    $kembali .= "?kata_kunci=" . urlencode($_GET['kata_kunci']);
 }
 ?>
 

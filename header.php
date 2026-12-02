@@ -15,7 +15,8 @@ $link_account = isset($_SESSION['nama_user']) ? 'profil.php' : 'login orasis.php
         
    
   <form action="katalog.php" method="GET">
-    <input type="number" name="tahun" placeholder="Cari tahun arsip..." value="<?= isset($_GET['tahun']) ? htmlspecialchars($_GET['tahun']) : '' ?>" required>
+    <input type="search" name="kata_kunci" placeholder="Cari judul atau tahun perolehan..."
+           value="<?= isset($_GET['kata_kunci']) ? htmlspecialchars($_GET['kata_kunci'], ENT_QUOTES, 'UTF-8') : ''; ?>" required>
     <button type="submit">🔍</button>
   </form>
 

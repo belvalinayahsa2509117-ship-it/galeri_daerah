@@ -21,11 +21,30 @@ $query = "SELECT
           JOIN kategori ON tabel_koleksi.id_kategori_fk = kategori.id_kategori
           JOIN seniman ON tabel_koleksi.id_seniman_fk = seniman.id_seniman";
 
-// Filter pencarian berdasarkan tahun jika dicari
-if (isset($_GET['tahun']) && !empty($_GET['tahun'])) {
-    $tahun = mysqli_real_escape_string($db, $_GET['tahun']);
-    $query .= " WHERE tabel_koleksi.tahun_perolehan = '$tahun' ORDER BY tabel_koleksi.id_koleksi DESC";
-    $result = mysqli_query($db, $query);
+$kata_kunci = isset($_GET['kata_kunci']) ? trim((string) $_GET['kata_kunci']) : '';
+
+if ($kata_kunci !== '') {
+    $query .= " WHERE tabel_koleksi.judul_koleksi LIKE ?
+                OR CAST(tabel_koleksi.tahun_perolehan AS CHAR) LIKE ?
+                ORDER BY tabel_koleksi.id_koleksi DESC";
+    $stmt = mysqli_prepare($db, $query);
+    if (!$stmt) {
+        die("Gagal menyiapkan pencarian: " . htmlspecialchars(mysqli_error($db), ENT_QUOTES, 'UTF-8'));
+    }
+
+    $pola_pencarian = '%' . $kata_kunci . '%';
+    mysqli_stmt_bind_param($stmt, "ss", $pola_pencarian, $pola_pencarian);
+    if (!mysqli_stmt_execute($stmt)) {
+        $pesan_gagal = mysqli_stmt_error($stmt);
+        mysqli_stmt_close($stmt);
+        die("Gagal mencari koleksi: " . htmlspecialchars($pesan_gagal, ENT_QUOTES, 'UTF-8'));
+    }
+
+    $result = mysqli_stmt_get_result($stmt);
+    mysqli_stmt_close($stmt);
+    if (!$result) {
+        die("Gagal membaca hasil pencarian: " . htmlspecialchars(mysqli_error($db), ENT_QUOTES, 'UTF-8'));
+    }
 } else {
     if ($is_admin) {
         $query .= " ORDER BY tabel_koleksi.id_koleksi DESC";
@@ -55,9 +74,9 @@ if (isset($_GET['tahun']) && !empty($_GET['tahun'])) {
         <a href="tambah_koleksi.php" class="glam-btn-tambah">+ Tambah Koleksi Baru</a>
     <?php endif; ?>
 
-    <?php if (isset($_GET['tahun']) && !empty($_GET['tahun'])): ?>
+    <?php if ($kata_kunci !== ''): ?>
         <p style="margin: 15px 0;">
-            Menampilkan hasil pencarian tahun: <strong><?= htmlspecialchars($_GET['tahun']); ?></strong>
+            Menampilkan hasil pencarian: <strong><?= htmlspecialchars($kata_kunci, ENT_QUOTES, 'UTF-8'); ?></strong>
             <?php if ($is_admin): ?>
                 | <a href="katalog.php">Tampilkan Semua</a>
             <?php endif; ?>
@@ -69,7 +88,7 @@ if (isset($_GET['tahun']) && !empty($_GET['tahun'])) {
                 <?php while ($row = mysqli_fetch_assoc($result)): ?>
                     <article class="glam-collection-card">
                         <a class="glam-collection-card-link"
-                           href="detail_koleksi.php?id=<?= (int) $row['id_koleksi']; ?><?= isset($_GET['tahun']) && $_GET['tahun'] !== '' ? '&tahun=' . urlencode($_GET['tahun']) : ''; ?>">
+                           href="detail_koleksi.php?id=<?= (int) $row['id_koleksi']; ?><?= $kata_kunci !== '' ? '&amp;kata_kunci=' . urlencode($kata_kunci) : ''; ?>">
                             <span class="glam-collection-inventory">
                                 <?= htmlspecialchars($row['nomor_inventaris'], ENT_QUOTES, 'UTF-8'); ?>
                             </span>
@@ -107,7 +126,7 @@ if (isset($_GET['tahun']) && !empty($_GET['tahun'])) {
             </div>
         <?php else: ?>
             <p class="glam-collection-empty">
-                <?= isset($_GET['tahun']) && !empty($_GET['tahun']) ? 'Data koleksi untuk tahun tersebut tidak ditemukan.' : 'Silakan masukkan tahun pada kolom pencarian di atas.'; ?>
+                <?= $kata_kunci !== '' ? 'Koleksi dengan judul atau tahun tersebut tidak ditemukan.' : 'Silakan masukkan judul koleksi atau tahun perolehan pada kolom pencarian di atas.'; ?>
             </p>
         <?php endif; ?>
 </div>
