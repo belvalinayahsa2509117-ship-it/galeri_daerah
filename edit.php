@@ -4,6 +4,7 @@ if (session_status() === PHP_SESSION_NONE) {
 }
 
 include "service/database.php";
+include_once "service/seniman.php";
 
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
     header("Location: login orasis.php");
@@ -16,7 +17,13 @@ if ($id_koleksi < 1) {
     exit();
 }
 
-$result = mysqli_query($db, "SELECT * FROM tabel_koleksi WHERE id_koleksi = $id_koleksi");
+$result = mysqli_query(
+    $db,
+    "SELECT tabel_koleksi.*, seniman.nama_seniman
+     FROM tabel_koleksi
+     JOIN seniman ON tabel_koleksi.id_seniman_fk = seniman.id_seniman
+     WHERE tabel_koleksi.id_koleksi = $id_koleksi"
+);
 if (!$result) {
     die("Gagal memuat data koleksi: " . htmlspecialchars(mysqli_error($db), ENT_QUOTES, 'UTF-8'));
 }
@@ -39,7 +46,7 @@ $fields = array(
     'tahun_perolehan',
     'lokasi_pameran',
     'id_kategori_fk',
-    'id_seniman_fk',
+    'nama_seniman',
     'deskripsi_tambahan'
 );
 $form = $data;
@@ -52,50 +59,63 @@ if (isset($_POST['update'])) {
 
     $tahun_perolehan = filter_var($form['tahun_perolehan'], FILTER_VALIDATE_INT);
     $id_kategori_fk = filter_var($form['id_kategori_fk'], FILTER_VALIDATE_INT);
-    $id_seniman_fk = filter_var($form['id_seniman_fk'], FILTER_VALIDATE_INT);
 
     if ($form['nomor_inventaris'] === '' || $form['judul_koleksi'] === '' ||
         $form['lokasi_pameran'] === '' || $tahun_perolehan === false ||
-        $id_kategori_fk === false || $id_seniman_fk === false) {
+        $id_kategori_fk === false || $form['nama_seniman'] === '') {
         $pesan = "Mohon isi semua data wajib dengan benar.";
     } else {
-        $stmt = mysqli_prepare(
-            $db,
-            "UPDATE tabel_koleksi SET
-                nomor_inventaris = ?,
-                judul_koleksi = ?,
-                tahun_perolehan = ?,
-                lokasi_pameran = ?,
-                id_kategori_fk = ?,
-                id_seniman_fk = ?,
-                deskripsi_tambahan = ?
-             WHERE id_koleksi = ?"
-        );
-
-        if (!$stmt) {
-            $pesan = "Gagal menyiapkan perubahan: " . mysqli_error($db);
+        if (!mysqli_begin_transaction($db)) {
+            $pesan = "Gagal memulai perubahan: " . mysqli_error($db);
         } else {
-            mysqli_stmt_bind_param(
-                $stmt,
-                "ssisiisi",
-                $form['nomor_inventaris'],
-                $form['judul_koleksi'],
-                $tahun_perolehan,
-                $form['lokasi_pameran'],
-                $id_kategori_fk,
-                $id_seniman_fk,
-                $form['deskripsi_tambahan'],
-                $id_koleksi
-            );
+            $error_seniman = "";
+            $id_seniman_fk = cari_atau_buat_seniman($db, $form['nama_seniman'], $error_seniman);
 
-            if (mysqli_stmt_execute($stmt)) {
-                mysqli_stmt_close($stmt);
-                header("Location: katalog.php");
-                exit();
+            if ($id_seniman_fk === false) {
+                mysqli_rollback($db);
+                $pesan = "Gagal menyimpan nama seniman: " . $error_seniman;
+            } else {
+                $stmt = mysqli_prepare(
+                    $db,
+                    "UPDATE tabel_koleksi SET
+                        nomor_inventaris = ?,
+                        judul_koleksi = ?,
+                        tahun_perolehan = ?,
+                        lokasi_pameran = ?,
+                        id_kategori_fk = ?,
+                        id_seniman_fk = ?,
+                        deskripsi_tambahan = ?
+                     WHERE id_koleksi = ?"
+                );
+
+                if (!$stmt) {
+                    mysqli_rollback($db);
+                    $pesan = "Gagal menyiapkan perubahan: " . mysqli_error($db);
+                } else {
+                    mysqli_stmt_bind_param(
+                        $stmt,
+                        "ssisiisi",
+                        $form['nomor_inventaris'],
+                        $form['judul_koleksi'],
+                        $tahun_perolehan,
+                        $form['lokasi_pameran'],
+                        $id_kategori_fk,
+                        $id_seniman_fk,
+                        $form['deskripsi_tambahan'],
+                        $id_koleksi
+                    );
+
+                    if (mysqli_stmt_execute($stmt) && mysqli_commit($db)) {
+                        mysqli_stmt_close($stmt);
+                        header("Location: katalog.php");
+                        exit();
+                    }
+
+                    $pesan = "Gagal mengubah data: " . mysqli_stmt_error($stmt);
+                    mysqli_stmt_close($stmt);
+                    mysqli_rollback($db);
+                }
             }
-
-            $pesan = "Gagal mengubah data: " . mysqli_stmt_error($stmt);
-            mysqli_stmt_close($stmt);
         }
     }
 }
@@ -159,16 +179,15 @@ if (isset($_POST['update'])) {
             </div>
 
             <div class="glam-field">
-                <label for="id_seniman_fk">Seniman</label>
-                <select id="id_seniman_fk" name="id_seniman_fk" required>
-                    <option value="">-- Pilih Seniman --</option>
+                <label for="nama_seniman">Seniman</label>
+                <input type="text" id="nama_seniman" name="nama_seniman" list="daftar_seniman"
+                       value="<?= htmlspecialchars($form['nama_seniman'], ENT_QUOTES, 'UTF-8'); ?>"
+                       placeholder="Pilih atau ketik nama seniman" autocomplete="off" required>
+                <datalist id="daftar_seniman">
                     <?php while ($row = mysqli_fetch_assoc($seniman)): ?>
-                        <option value="<?= (int) $row['id_seniman']; ?>"
-                            <?= (string) $form['id_seniman_fk'] === (string) $row['id_seniman'] ? 'selected' : ''; ?>>
-                            <?= htmlspecialchars($row['nama_seniman'], ENT_QUOTES, 'UTF-8'); ?>
-                        </option>
+                        <option value="<?= htmlspecialchars($row['nama_seniman'], ENT_QUOTES, 'UTF-8'); ?>"></option>
                     <?php endwhile; ?>
-                </select>
+                </datalist>
             </div>
 
             <div class="glam-field">

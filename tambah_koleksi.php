@@ -1,6 +1,7 @@
 <?php
 session_start(); 
 include "service/database.php";
+include_once "service/seniman.php";
 
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
     header("Location: login orasis.php");
@@ -8,6 +9,7 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
 }
 
 $pesan = "";
+$nama_seniman = "";
 
 if (isset($_POST['simpan'])) {
     $nomor_inventaris   = mysqli_real_escape_string($db, $_POST['nomor_inventaris']);
@@ -15,7 +17,7 @@ if (isset($_POST['simpan'])) {
     $tahun_perolehan    = (int) $_POST['tahun_perolehan'];
     $lokasi_pameran     = mysqli_real_escape_string($db, $_POST['lokasi_pameran']);
     $id_kategori_fk     = (int) $_POST['id_kategori_fk'];
-    $id_seniman_fk      = (int) $_POST['id_seniman_fk'];
+    $nama_seniman       = isset($_POST['nama_seniman']) ? trim($_POST['nama_seniman']) : '';
     $deskripsi_tambahan = mysqli_real_escape_string($db, $_POST['deskripsi_tambahan']);
 
     // Cek apakah nomor inventaris sudah terdaftar
@@ -23,19 +25,39 @@ if (isset($_POST['simpan'])) {
 
     if (mysqli_num_rows($cek_inv) > 0) {
         $pesan = "Nomor inventaris <b>$nomor_inventaris</b> sudah terdaftar! Silakan gunakan nomor urut yang lain.";
+    } elseif ($nama_seniman === '') {
+        $pesan = "Silakan pilih atau masukkan nama seniman.";
     } else {
-        $sql = "INSERT INTO tabel_koleksi 
-                (nomor_inventaris, judul_koleksi, tahun_perolehan, lokasi_pameran, id_kategori_fk, id_seniman_fk, deskripsi_tambahan) 
-                VALUES 
-                ('$nomor_inventaris', '$judul_koleksi', '$tahun_perolehan', '$lokasi_pameran', '$id_kategori_fk', '$id_seniman_fk', '$deskripsi_tambahan')";
-
-        if (mysqli_query($db, $sql)) {
-            header("Location: katalog.php");
-            exit();
+        if (!mysqli_begin_transaction($db)) {
+            $pesan = "Gagal memulai penyimpanan data: " . mysqli_error($db);
         } else {
-            $pesan = "Gagal menyimpan data: " . mysqli_error($db);
+            $error_seniman = "";
+            $id_seniman_fk = cari_atau_buat_seniman($db, $nama_seniman, $error_seniman);
+
+            if ($id_seniman_fk === false) {
+                mysqli_rollback($db);
+                $pesan = "Gagal menyimpan nama seniman: " . $error_seniman;
+            } else {
+                $sql = "INSERT INTO tabel_koleksi
+                        (nomor_inventaris, judul_koleksi, tahun_perolehan, lokasi_pameran, id_kategori_fk, id_seniman_fk, deskripsi_tambahan)
+                        VALUES
+                        ('$nomor_inventaris', '$judul_koleksi', '$tahun_perolehan', '$lokasi_pameran', '$id_kategori_fk', '$id_seniman_fk', '$deskripsi_tambahan')";
+
+                if (mysqli_query($db, $sql) && mysqli_commit($db)) {
+                    header("Location: katalog.php");
+                    exit();
+                }
+
+                $pesan = "Gagal menyimpan data koleksi: " . mysqli_error($db);
+                mysqli_rollback($db);
+            }
         }
     }
+}
+
+$q_sen = mysqli_query($db, "SELECT id_seniman, nama_seniman FROM seniman ORDER BY nama_seniman");
+if (!$q_sen) {
+    die("Gagal memuat daftar seniman: " . htmlspecialchars(mysqli_error($db), ENT_QUOTES, 'UTF-8'));
 }
 ?>
 
@@ -67,7 +89,7 @@ if (isset($_POST['simpan'])) {
                     <?php
                     $q_kat = mysqli_query($db, "SELECT * FROM kategori");
                     while ($kat = mysqli_fetch_assoc($q_kat)) {
-                        echo "<option value='{$kat['id_kategori']}'>{$kat['nama_kategori']}</option>";
+                        echo "                        <option value='{$kat['id_kategori']}'>{$kat['nama_kategori']}</option>";
                     }
                     ?>
                 </select>
@@ -98,15 +120,14 @@ if (isset($_POST['simpan'])) {
 
             <div class="glam-field">
                 <label>Seniman</label>
-                <select name="id_seniman_fk" required>
-                    <option value="">-- Pilih Seniman --</option>
-                    <?php
-                    $q_sen = mysqli_query($db, "SELECT * FROM seniman");
-                    while ($sen = mysqli_fetch_assoc($q_sen)) {
-                        echo "<option value='{$sen['id_seniman']}'>{$sen['nama_seniman']}</option>";
-                    }
-                    ?>
-                </select>
+                <input type="text" name="nama_seniman" list="daftar_seniman"
+                       value="<?= htmlspecialchars($nama_seniman, ENT_QUOTES, 'UTF-8'); ?>"
+                       placeholder="Pilih atau ketik nama seniman" autocomplete="off" required>
+                <datalist id="daftar_seniman">
+                    <?php while ($sen = mysqli_fetch_assoc($q_sen)): ?>
+                        <option value="<?= htmlspecialchars($sen['nama_seniman'], ENT_QUOTES, 'UTF-8'); ?>"></option>
+                    <?php endwhile; ?>
+                </datalist>
             </div>
 
             <div class="glam-field">
