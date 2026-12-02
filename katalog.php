@@ -41,7 +41,7 @@ if (isset($_GET['tahun']) && !empty($_GET['tahun'])) {
 <head>
     <meta charset="UTF-8">
     <title>Katalog Koleksi - Orasis Art Space</title>
-    <link rel="stylesheet" href="glam_katalog.css">
+    <link rel="stylesheet" href="glam_katalog.css?v=2">
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -110,7 +110,6 @@ if (isset($_GET['tahun']) && !empty($_GET['tahun'])) {
                 <?= isset($_GET['tahun']) && !empty($_GET['tahun']) ? 'Data koleksi untuk tahun tersebut tidak ditemukan.' : 'Silakan masukkan tahun pada kolom pencarian di atas.'; ?>
             </p>
         <?php endif; ?>
-    </div>
 </div>
 <?php include "operasional.php"; ?>
 <?php include "footer.php"; ?>
